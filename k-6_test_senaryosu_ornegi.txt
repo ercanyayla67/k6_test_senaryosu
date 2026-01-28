@@ -1,0 +1,82 @@
+ **k6 ile yazılmış örnek bir performans testi senaryosu** . Bu örnek, bir API’ye belirli sayıda sanal kullanıcı (VU) ile yük testi yapıyor:  
+
+```javascript
+import http from 'k6/http';
+import { sleep, check } from 'k6';
+
+export let options = {
+  vus: 10,            // Aynı anda çalışan sanal kullanıcı sayısı
+  duration: '30s',    // Test süresi
+};
+
+export default function () {
+  // API isteği
+  let res = http.get('https://test-api.example.com/users');
+
+  // Yanıt kontrolü
+  check(res, {
+    'status is 200': (r) => r.status === 200,
+    'response time < 500ms': (r) => r.timings.duration < 500,
+  });
+
+  // Kullanıcı davranışını taklit etmek için bekleme
+  sleep(1);
+}
+```
+
+---
+
+## 🔎 Açıklama
+- **options**: Test parametrelerini belirler (kaç kullanıcı, ne kadar süre).  
+- **http.get**: API’ye GET isteği gönderir.  
+- **check**: Yanıtın beklentileri karşılayıp karşılamadığını doğrular (ör. status 200, süre < 500ms).  
+- **sleep**: Gerçek kullanıcı davranışını taklit etmek için bekleme süresi ekler.  
+
+---
+
+👉 Bu script ile API’nin **yük altında nasıl tepki verdiğini** ölçebilirsin. Daha ileri seviyede:
+- `http.post` ile POST istekleri test edebilirsin.  
+- `stages` parametresiyle kademeli yük artışı senaryosu tanımlayabilirsin.  
+- Grafana/InfluxDB entegrasyonu ile sonuçları görselleştirebilirsin.  
+
+İstersen sana bir de **kademeli yük testi (ramp-up)** örneği gösterebilirim. Bunu görmek ister misin?
+///////////////////////////////////////////////////////////////////////////
+Harika Mustafa! İşte sana **k6 ile kademeli yük testi (ramp-up)** örneği. 
+Bu senaryoda sistemin farklı aşamalarda artan kullanıcı yüküne nasıl tepki verdiğini gözlemleyebilirsin:  
+
+```javascript
+import http from 'k6/http';
+import { sleep } from 'k6';
+
+export let options = {
+  stages: [
+    { duration: '30s', target: 20 },   // İlk 30 saniyede 20 kullanıcıya çık
+    { duration: '1m', target: 50 },    // Sonraki 1 dakikada 50 kullanıcıya çık
+    { duration: '2m', target: 100 },   // 2 dakika boyunca 100 kullanıcıyı koru
+    { duration: '30s', target: 0 },    // Son 30 saniyede kullanıcıları sıfıra indir
+  ],
+};
+
+export default function () {
+  let res = http.get('https://test-api.example.com/users');
+  sleep(1);
+}
+```
+
+---
+
+## 🔎 Açıklama
+- **stages**: Kullanıcı yükünü kademeli olarak artırıp azaltmanı sağlar.  
+- **target**: O aşamada ulaşılacak sanal kullanıcı sayısı.  
+- **duration**: O aşamanın süresi.  
+- Bu senaryoda sistem önce **20 kullanıcıya çıkar**, ardından **50**, sonra **100 kullanıcıyla 2 dakika boyunca test edilir**, en sonunda yük sıfıra indirilir.  
+
+---
+
+## 🎯 Ne İşe Yarar?
+- **Gerçek dünya senaryosu**: Kullanıcı trafiği genellikle bir anda değil, kademeli artar.  
+- **Dayanıklılık testi**: Sistem artan yük altında ne kadar stabil kalıyor, hangi noktada hata vermeye başlıyor görebilirsin.  
+- **Kapasite planlama**: Altyapının hangi seviyede ölçeklenmesi gerektiğini anlamana yardımcı olur.  
+
+---
+
